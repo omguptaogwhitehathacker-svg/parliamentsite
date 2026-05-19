@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Shri Ram Centennial School, Agra — Student Parliament</title>
+<meta name="description" content="Official document repository of the Student Parliament of Shri Ram Centennial School, Agra."/>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a href="#home" class="nav-brand">
+        <img src="logo.png" alt="SRCS crest"/>
+        <span>SRCS Student Parliament</span>
+      </a>
+      <div class="nav-links">
+        <a href="#home">Home</a>
+        <a href="#about">About</a>
+        <a href="#files">Documents</a>
+      </div>
+    </div>
+  </nav>
+
+  <header id="home" class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="hero-overlay" aria-hidden="true"></div>
+    <div class="container hero-content">
+      <img src="logo.png" alt="Shri Ram Centennial School, Agra crest" class="logo"/>
+      <h1>Shri Ram Centennial School, Agra</h1>
+      <p class="tagline">Student Parliament</p>
+      <p class="subtitle">Leadership · Service · Integrity</p>
+      <a href="#files" class="btn primary lg">Browse Documents</a>
+    </div>
+  </header>
+
+  <main>
+    <section id="about" class="container section">
+      <div class="panel about-panel">
+        <h2>About the Parliament</h2>
+        <p>
+          The Student Parliament of Shri Ram Centennial School, Agra represents the collective voice of our student body.
+          Elected representatives uphold the values of the institution while championing initiatives across academics,
+          culture, sports, and community service.
+        </p>
+        <div class="pillars">
+          <div class="pillar"><h3>Governance</h3><p>Transparent decision-making and student-led committees.</p></div>
+          <div class="pillar"><h3>Community</h3><p>Driving outreach, inclusion, and school-wide engagement.</p></div>
+          <div class="pillar"><h3>Excellence</h3><p>Setting standards for conduct, character, and leadership.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="files" class="container section">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Document Repository</h2>
+            <p class="muted">A central archive of all files and documents for SRCS Student Parliament.</p>
+          </div>
+          <button id="refreshBtn" class="btn ghost">↻ Refresh</button>
+        </div>
+
+        <div id="crumbs" class="crumbs"></div>
+        <div id="fileList" class="file-list">
+          <p class="muted">Loading documents…</p>
+        </div>
+      </div>
+
+      <div class="panel viewer-panel" id="viewerPanel" hidden>
+        <div class="panel-head">
+          <h2 id="viewerTitle">Document Preview</h2>
+          <button class="btn ghost" id="closeViewer">Close</button>
+        </div>
+        <div class="viewer" id="viewer"></div>
+      </div>
+    </section>
+    
+  </main>
+
+  <footer>
+    <p>for suggestions/complaints/requests, contact us at <a href="https://forms.gle/JMgNSfzRX7NZ37gp6">google form anonymous</a></p>
+    <div class="container">
+      <p>© Shri Ram Centennial School, Agra · Student Parliament</p>
+    </div>
+  </footer>
+
+<script>
+  const REPO = 'omguptaogwhitehathacker-svg/student_parliament';
+  const API = `https://api.github.com/repos/${REPO}/contents/`;
+  let currentPath = '';
+
+  const extOf = (name) => (name.split('.').pop() || '').toLowerCase();
+
+  async function loadDir(path = '') {
+    currentPath = path;
+    const list = document.getElementById('fileList');
+    list.innerHTML = '<p class="muted">Loading documents…</p>';
+    renderCrumbs(path);
+
+    try {
+      const res = await fetch(API + path);
+      if (!res.ok) throw new Error('Request failed (' + res.status + ')');
+      const items = await res.json();
+      if (!Array.isArray(items) || !items.length) {
+        list.innerHTML = '<p class="muted">This folder is empty.</p>';
+        return;
+      }
+      items.sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'dir' ? -1 : 1));
+
+      list.innerHTML = items.map(it => `
+        <article class="file-card">
+          <div class="file-meta">
+            <span class="badge">${it.type === 'dir' ? 'Folder' : (extOf(it.name) || 'File').toUpperCase()}</span>
+            <h3>${it.name}</h3>
+            <p class="muted small">${it.path}${it.size ? ' · ' + formatSize(it.size) : ''}</p>
+          </div>
+          <div class="file-actions">
+            ${it.type === 'dir'
+              ? `<button class="btn primary" data-dir="${encodeURIComponent(it.path)}">Open Folder</button>`
+              : `<button class="btn primary" data-file='${JSON.stringify({n: it.name, u: it.download_url}).replace(/'/g, "&apos;")}'>Open</button>`}
+          </div>
+        </article>
+      `).join('');
+    } catch (e) {
+      list.innerHTML = `<p class="muted">Documents are temporarily unavailable. Please try again shortly.</p>`;
+    }
+  }
+
+  function formatSize(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+    return (b / 1024 / 1024).toFixed(1) + ' MB';
+  }
+
+  function renderCrumbs(path) {
+    const crumbs = document.getElementById('crumbs');
+    const parts = path ? path.split('/') : [];
+    let acc = '';
+    const html = ['<button class="crumb" data-dir="">Home</button>'];
+    parts.forEach(p => {
+      acc = acc ? acc + '/' + p : p;
+      html.push('<span class="crumb-sep">/</span>');
+      html.push(`<button class="crumb" data-dir="${encodeURIComponent(acc)}">${p}</button>`);
+    });
+    crumbs.innerHTML = html.join('');
+  }
+
+  function openFile(name, rawUrl) {
+    if (!rawUrl) return;
+    const ext = extOf(name);
+    const viewerPanel = document.getElementById('viewerPanel');
+    const viewer = document.getElementById('viewer');
+    document.getElementById('viewerTitle').textContent = name;
+    viewerPanel.hidden = false;
+
+    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].includes(ext)) {
+      viewer.innerHTML = `<img src="${rawUrl}" alt="${name}"/>`;
+    } else if (ext === 'pdf') {
+      viewer.innerHTML = `<iframe src="${rawUrl}" title="${name}"></iframe>`;
+    } else if (['md', 'txt', 'csv', 'json', 'log', 'html', 'css', 'js'].includes(ext)) {
+      viewer.innerHTML = '<pre class="loading">Loading…</pre>';
+      fetch(rawUrl).then(r => r.text()).then(t => {
+        viewer.innerHTML = `<pre>${t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</pre>`;
+      }).catch(() => {
+        viewer.innerHTML = `<p class="muted">Couldn't load preview. <a href="${rawUrl}" target="_blank">Open directly</a>.</p>`;
+      });
+    } else if (['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx'].includes(ext)) {
+      viewer.innerHTML = `<iframe src="https://docs.google.com/gview?url=${encodeURIComponent(rawUrl)}&embedded=true" title="${name}"></iframe>`;
+    } else {
+      viewer.innerHTML = `<p class="muted">No inline preview available for .${ext} files. <a href="${rawUrl}" target="_blank">Open directly</a>.</p>`;
+    }
+    viewerPanel.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  document.getElementById('fileList').addEventListener('click', (e) => {
+    const t = e.target;
+    if (t.dataset.dir !== undefined) loadDir(decodeURIComponent(t.dataset.dir));
+    if (t.dataset.file !== undefined) {
+      const { n, u } = JSON.parse(t.dataset.file.replace(/&apos;/g, "'"));
+      openFile(n, u);
+    }
+  });
+  document.getElementById('crumbs').addEventListener('click', (e) => {
+    if (e.target.dataset.dir !== undefined) loadDir(decodeURIComponent(e.target.dataset.dir));
+  });
+  document.getElementById('refreshBtn').onclick = () => loadDir(currentPath);
+  document.getElementById('closeViewer').onclick = () => document.getElementById('viewerPanel').hidden = true;
+
+  loadDir('');
+</script>
+
+</body>
+</html>
